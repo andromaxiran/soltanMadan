@@ -1,0 +1,6 @@
+{
+  "name": "سلطان معدن",
+  "description": "بازی شبیه‌سازی سه‌بعدی مدیریت معدن، ماشین‌آلات سنگین و توسعه اقتصادی در معادن ایران",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

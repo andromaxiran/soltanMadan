@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">سلطان معدن</string>
+    <string name="app_tagline">امپراتوری استخراج و صنعت در قلب ایران</string>
+    <string name="cd_main_menu_hero">نمای معدن پلکانی ایران در غروب آفتاب</string>
+    <string name="cd_stage_quarry">تصویر معدن سنگ آهک و گرانیت</string>
+    <string name="cd_stage_metal_mine">تصویر معدن سنگ آهن و مس</string>
+    <string name="cd_shop_machinery">ناوگان ماشین‌آلات سنگین معدنی</string>
+    <string name="cd_navigate_back">بازگشت</string>
+    <string name="cd_sound_toggle">تغییر وضعیت صدا</string>
+    <string name="cd_weather_toggle">تغییر وضعیت آب‌وهوا</string>
+    <string name="cd_day_night_toggle">تغییر چرخه شب و روز</string>
+    <string name="cd_quarry_canvas">نمای سه‌بعدی تعاملی معدن برای استخراج سنگ</string>
+</resources>
