@@ -239,8 +239,16 @@ private fun MachineShopCard(
 
     Surface(
         color = BasaltSurface,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, if (unlocked) BasaltBorder else BasaltBorder.copy(alpha = 0.4f)),
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            brush = if (unlocked) {
+                Brush.linearGradient(listOf(OchreGold.copy(alpha = 0.45f), BasaltBorder, TurquoiseCopper.copy(alpha = 0.30f)))
+            } else {
+                Brush.linearGradient(listOf(BasaltBorder.copy(alpha = 0.35f), BasaltBorder.copy(alpha = 0.25f)))
+            },
+        ),
+        shadowElevation = 4.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -249,16 +257,26 @@ private fun MachineShopCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
-                    color = if (unlocked) OchreGold.copy(alpha = 0.16f) else BasaltSurfaceElevated,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.size(50.dp),
+                    color = Color.Transparent,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, if (unlocked) OchreGold.copy(alpha = 0.55f) else BasaltBorder.copy(alpha = 0.4f)),
+                    modifier = Modifier
+                        .size(54.dp)
+                        .background(
+                            brush = if (unlocked) {
+                                Brush.radialGradient(listOf(OchreGold.copy(alpha = 0.28f), BasaltSurfaceElevated))
+                            } else {
+                                Brush.radialGradient(listOf(BasaltSurfaceElevated, BasaltBg))
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                        ),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (unlocked) machineIconFor(type) else Icons.Filled.Lock,
                             contentDescription = type.titleFa,
                             tint = if (unlocked) OchreGold else WarmSandMuted,
-                            modifier = Modifier.size(26.dp),
+                            modifier = Modifier.size(28.dp),
                         )
                     }
                 }

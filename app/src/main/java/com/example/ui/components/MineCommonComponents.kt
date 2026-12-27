@@ -152,12 +152,18 @@ fun MineHudStrip(
 ) {
     val fuelPct = ((profile.fuelReserve / profile.maxFuel.coerceAtLeast(1.0)) * 100).toInt().coerceIn(0, 100)
     Surface(
-        color = BasaltSurface.copy(alpha = 0.90f),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, BasaltBorder),
+        color = BasaltSurface.copy(alpha = 0.78f),
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                listOf(OchreGold.copy(alpha = 0.55f), BasaltBorder, TurquoiseCopper.copy(alpha = 0.45f)),
+            ),
+        ),
+        shadowElevation = 6.dp,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -368,16 +374,20 @@ fun StatBarRow(
         Box(
             modifier = Modifier
                 .weight(1f)
-                .height(6.dp)
+                .height(7.dp)
                 .clip(RoundedCornerShape(4.dp))
-                .background(BasaltSurface.copy(alpha = 0.9f)),
+                .background(BasaltSurface.copy(alpha = 0.95f)),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth((value / 100f).coerceIn(0.05f, 1f))
-                    .height(6.dp)
+                    .height(7.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(color),
+                    .background(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            listOf(color.copy(alpha = 0.72f), color),
+                        ),
+                    ),
             )
         }
         Spacer(Modifier.width(8.dp))

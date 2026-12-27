@@ -377,9 +377,10 @@ private fun OverlayIconButton(
     tag: String,
 ) {
     Surface(
-        color = BasaltSurface.copy(alpha = 0.85f),
+        color = BasaltSurface.copy(alpha = 0.76f),
         shape = CircleShape,
-        border = BorderStroke(1.dp, BasaltBorder),
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.35f)),
+        shadowElevation = 4.dp,
     ) {
         IconButton(onClick = onClick, modifier = Modifier.testTag(tag)) {
             Icon(icon, contentDescription = cd, tint = tint, modifier = Modifier.size(20.dp))
@@ -397,9 +398,10 @@ private fun ActionPill(
 ) {
     Surface(
         onClick = onClick,
-        color = BasaltSurface.copy(alpha = 0.92f),
+        color = BasaltSurface.copy(alpha = 0.80f),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.55f)),
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.60f)),
+        shadowElevation = 4.dp,
         modifier = Modifier.height(48.dp).testTag(tag),
     ) {
         Row(
