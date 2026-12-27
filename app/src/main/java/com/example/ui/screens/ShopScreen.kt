@@ -22,7 +22,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Upgrade
 import androidx.compose.material3.Button
@@ -54,6 +58,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.billing.BazaarConnectionState
+import com.example.billing.BazaarStoreCatalog
+import com.example.billing.CoinExchangeSpec
+import com.example.billing.CoinPackSpec
 import com.example.data.local.MachineEntity
 import com.example.data.model.GameCatalog
 import com.example.data.model.MachineType
@@ -83,6 +91,9 @@ fun ShopScreen(
     onUpgrade: (MachineType) -> Unit,
     onRepair: (MachineType) -> Unit,
     onBuySpecialPack: (String) -> Unit,
+    onBuyCoinPackBazaar: (String) -> Unit,
+    onReconnectBazaar: () -> Unit,
+    onExchangeCoins: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -95,8 +106,8 @@ fun ShopScreen(
             .background(BasaltBg),
     ) {
         MineSubScreenHeader(
-            title = "فروشگاه ماشین‌آلات",
-            subtitle = "${PersianFormat.integer(state.metrics.totalMachines)} دستگاه فعال در ناوگان",
+            title = "فروشگاه ماشین‌آلات و سکه",
+            subtitle = "${PersianFormat.integer(state.metrics.totalMachines)} ماشین فعال • ${PersianFormat.integer(state.profile.coins)} سکه طلایی",
             money = state.profile.money,
             onBack = onBack,
         )
@@ -145,7 +156,7 @@ fun ShopScreen(
                     FilterChip(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
-                        label = { Text("ماشین‌آلات سنگین (۹)") },
+                        label = { Text("ماشین‌آلات (۹)") },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = OchreGold,
                             selectedLabelColor = BasaltBg,
@@ -155,12 +166,22 @@ fun ShopScreen(
                     FilterChip(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        label = { Text("بسته‌های ویژه") },
+                        label = { Text("بسته‌ها") },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = TurquoiseCopper,
                             selectedLabelColor = BasaltBg,
                         ),
                         modifier = Modifier.testTag("shop_tab_special"),
+                    )
+                    FilterChip(
+                        selected = selectedTab == 2,
+                        onClick = { selectedTab = 2 },
+                        label = { Text("سکه (کافه‌بازار)") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = ProfitGreen,
+                            selectedLabelColor = BasaltBg,
+                        ),
+                        modifier = Modifier.testTag("shop_tab_bazaar_coins"),
                     )
                 }
             }
@@ -179,7 +200,7 @@ fun ShopScreen(
                         onRepair = { onRepair(type) },
                     )
                 }
-            } else {
+            } else if (selectedTab == 1) {
                 item {
                     SpecialPackCard(
                         title = "بیل ویژه زرین «کاوه»",
@@ -211,6 +232,43 @@ fun ShopScreen(
                         accent = TurquoiseCopper,
                         onBuy = { onBuySpecialPack("VIP_MANAGEMENT") },
                         tag = "pack_vip_management",
+                    )
+                }
+            } else {
+                item {
+                    BazaarStatusCard(
+                        bazaarState = state.bazaarState,
+                        coins = state.profile.coins,
+                        onReconnect = onReconnectBazaar,
+                    )
+                }
+                item {
+                    Text(
+                        text = "خرید سکه از پرداخت درون‌برنامه‌ای کافه‌بازار",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = WarmIvory,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                items(BazaarStoreCatalog.coinPacks, key = { it.sku }) { pack ->
+                    BazaarCoinPackCard(
+                        pack = pack,
+                        onBuy = { onBuyCoinPackBazaar(pack.sku) },
+                    )
+                }
+                item {
+                    Text(
+                        text = "تبدیل سکه به پول معدن برای خرید ماشین‌آلات",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = OchreGold,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+                items(BazaarStoreCatalog.exchanges, key = { it.id }) { ex ->
+                    CoinExchangeCard(
+                        exchange = ex,
+                        currentCoins = state.profile.coins,
+                        onExchange = { onExchangeCoins(ex.id) },
                     )
                 }
             }
@@ -424,6 +482,143 @@ private fun SpecialPackCard(
                 ) {
                     Text("فعال‌سازی (${PersianFormat.compactTomanFull(price)})", style = MaterialTheme.typography.labelLarge)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BazaarStatusCard(
+    bazaarState: BazaarConnectionState,
+    coins: Int,
+    onReconnect: () -> Unit,
+) {
+    val (statusText, statusColor) = when (bazaarState) {
+        is BazaarConnectionState.Connected -> "متصل به درگاه پرداخت کافه‌بازار" to ProfitGreen
+        is BazaarConnectionState.Connecting -> "در حال اتصال به کافه‌بازار..." to OchreGold
+        is BazaarConnectionState.KeyMissing -> "کلید RSA کافه‌بازار در تنظیمات Secrets وارد نشده است" to FuelAmber
+        is BazaarConnectionState.BazaarNotInstalled -> "اپلیکیشن کافه‌بازار روی این دستگاه نصب نیست" to WarningRed
+        is BazaarConnectionState.Failed -> "خطای اتصال: ${bazaarState.reasonFa}" to WarningRed
+        is BazaarConnectionState.Idle -> "آماده اتصال به پرداخت کافه‌بازار" to WarmSandMuted
+    }
+
+    Surface(
+        color = BasaltSurface,
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, statusColor.copy(alpha = 0.55f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.MonetizationOn, contentDescription = null, tint = OchreGold, modifier = Modifier.size(26.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Column {
+                        Text("موجودی سکه: ${PersianFormat.integer(coins)} سکه", style = MaterialTheme.typography.titleMedium, color = OchreGold, fontWeight = FontWeight.Bold)
+                        Text(statusText, style = MaterialTheme.typography.labelSmall, color = statusColor)
+                    }
+                }
+                OutlinedButton(
+                    onClick = onReconnect,
+                    border = BorderStroke(1.dp, statusColor),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.height(48.dp).testTag("bazaar_reconnect_button"),
+                ) {
+                    Icon(Icons.Filled.Refresh, contentDescription = "اتصال مجدد", tint = statusColor, modifier = Modifier.size(16.dp))
+                }
+            }
+            Text(
+                text = "با پول حاصل از فروش سنگ معدن می‌توانید مستقیم ماشین‌آلات بخرید، یا برای تسریع رشد، از پرداخت امن درون‌برنامه‌ای کافه‌بازار سکه تهیه کنید.",
+                style = MaterialTheme.typography.bodySmall,
+                color = WarmSandMuted,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BazaarCoinPackCard(
+    pack: CoinPackSpec,
+    onBuy: () -> Unit,
+) {
+    Surface(
+        color = BasaltSurface,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, OchreGold.copy(alpha = 0.45f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                color = OchreGold.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.size(50.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.MonetizationOn, contentDescription = null, tint = OchreGold, modifier = Modifier.size(26.dp))
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(pack.titleFa, style = MaterialTheme.typography.titleSmall, color = WarmIvory, fontWeight = FontWeight.Bold)
+                    if (pack.badgeFa != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Surface(color = ProfitGreen.copy(alpha = 0.2f), shape = RoundedCornerShape(8.dp)) {
+                            Text(pack.badgeFa, style = MaterialTheme.typography.labelSmall, color = ProfitGreen, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
+                    }
+                }
+                Text("کد محصول کافه‌بازار: ${pack.sku}", style = MaterialTheme.typography.labelSmall, color = WarmSandMuted)
+            }
+            Button(
+                onClick = onBuy,
+                colors = ButtonDefaults.buttonColors(containerColor = ProfitGreen, contentColor = BasaltBg),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.height(48.dp).testTag("buy_coin_${pack.sku}"),
+            ) {
+                Icon(Icons.Filled.ShoppingBag, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(pack.priceLabelFa, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoinExchangeCard(
+    exchange: CoinExchangeSpec,
+    currentCoins: Int,
+    onExchange: () -> Unit,
+) {
+    val canAfford = currentCoins >= exchange.coinsCost
+    Surface(
+        color = BasaltSurface,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, if (canAfford) TurquoiseCopper.copy(alpha = 0.6f) else BasaltBorder),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.CurrencyExchange, contentDescription = null, tint = TurquoiseCopper, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(exchange.labelFa, style = MaterialTheme.typography.bodySmall, color = WarmIvory, modifier = Modifier.weight(1f))
+            OutlinedButton(
+                onClick = onExchange,
+                enabled = canAfford,
+                border = BorderStroke(1.dp, if (canAfford) TurquoiseCopper else BasaltBorder),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.height(48.dp).testTag("exchange_${exchange.id}"),
+            ) {
+                Text("تبدیل", style = MaterialTheme.typography.labelMedium, color = if (canAfford) TurquoiseCopper else WarmSandMuted)
             }
         }
     }

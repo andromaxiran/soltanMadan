@@ -1,9 +1,13 @@
 package com.example.ui.viewmodel
 
 import android.app.Application
+import androidx.activity.result.ActivityResultRegistry
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audio.MineAudioEngine
+import com.example.billing.BazaarBillingManager
+import com.example.billing.BazaarConnectionState
+import com.example.billing.BazaarStoreCatalog
 import com.example.data.local.GameProfileEntity
 import com.example.data.local.LedgerEntryEntity
 import com.example.data.local.MachineEntity
@@ -88,12 +92,14 @@ data class MineUiState(
     val activeStage: StageSpec = GameCatalog.stages.first(),
     val activeContract: ContractSpec = GameCatalog.contracts.first(),
     val lastAutoSaveText: String = "ذخیره خودکار فعال",
+    val bazaarState: BazaarConnectionState = BazaarConnectionState.Idle,
 )
 
 class MineViewModel(application: Application) : AndroidViewModel(application) {
     private val db = SultanMineDatabase.getInstance(application)
     private val repo = GameRepository(db.sultanMineDao())
     val audio = MineAudioEngine()
+    val bazaarBilling = BazaarBillingManager(application)
 
     private val _uiState = MutableStateFlow(MineUiState())
     val uiState: StateFlow<MineUiState> = _uiState.asStateFlow()
@@ -111,6 +117,12 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
             observeDatabase()
             startSimulationLoop()
         }
+        viewModelScope.launch {
+            bazaarBilling.connectionState.collect { bState ->
+                _uiState.update { it.copy(bazaarState = bState) }
+            }
+        }
+        bazaarBilling.connect()
     }
 
     private fun observeDatabase() {
@@ -1322,7 +1334,54 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun reconnectBazaar() {
+        bazaarBilling.connect()
+        postMessage("در حال بررسی اتصال به سرویس پرداخت کافه‌بازار...")
+    }
+
+    fun buyCoinPackViaBazaar(registry: ActivityResultRegistry, sku: String) {
+        bazaarBilling.purchaseCoinPack(registry, sku) { success, messageFa, grantedCoins, _ ->
+            postMessage(messageFa)
+            if (success && grantedCoins > 0) {
+                viewModelScope.launch {
+                    val profile = repo.getProfileOnce() ?: return@launch
+                    val updated = profile.copy(
+                        coins = profile.coins + grantedCoins,
+                        xp = profile.xp + 60,
+                        lastSavedAt = System.currentTimeMillis(),
+                    )
+                    repo.saveProfile(updated)
+                    repo.addLedger(updated.dayNumber, "خرید ${PersianFormat.integer(grantedCoins)} سکه از کافه‌بازار", "کافه‌بازار", grantedCoins.toLong(), true)
+                    audio.playLevelUpFanfare()
+                }
+            }
+        }
+    }
+
+    fun exchangeCoinsForMoney(exchangeId: String) {
+        viewModelScope.launch {
+            val ex = BazaarStoreCatalog.exchanges.firstOrNull { it.id == exchangeId } ?: return@launch
+            val profile = repo.getProfileOnce() ?: return@launch
+            if (profile.coins < ex.coinsCost) {
+                postMessage("سکه کافی ندارید! به ${PersianFormat.integer(ex.coinsCost)} سکه نیاز است.")
+                return@launch
+            }
+            val updated = profile.copy(
+                coins = profile.coins - ex.coinsCost,
+                money = profile.money + ex.moneyReward,
+                dailyRevenue = profile.dailyRevenue + ex.moneyReward,
+                lifetimeRevenue = profile.lifetimeRevenue + ex.moneyReward,
+                lastSavedAt = System.currentTimeMillis(),
+            )
+            repo.saveProfile(updated)
+            repo.addLedger(updated.dayNumber, "تبدیل ${PersianFormat.integer(ex.coinsCost)} سکه به سرمایه معدن", "تبدیل ارز", ex.moneyReward, true)
+            audio.playCoinChime()
+            postMessage("+${PersianFormat.compactTomanFull(ex.moneyReward)} به سرمایه خرید ماشین‌آلات اضافه شد!")
+        }
+    }
+
     override fun onCleared() {
+        bazaarBilling.disconnect()
         audio.release()
         super.onCleared()
     }

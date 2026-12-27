@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.viewModels
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -59,7 +60,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SultanMineTheme {
-                SultanMineApp(viewModel = viewModel)
+                SultanMineApp(
+                    viewModel = viewModel,
+                    activityResultRegistry = activityResultRegistry,
+                )
             }
         }
     }
@@ -76,7 +80,10 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun SultanMineApp(viewModel: MineViewModel) {
+private fun SultanMineApp(
+    viewModel: MineViewModel,
+    activityResultRegistry: ActivityResultRegistry,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -183,6 +190,9 @@ private fun SultanMineApp(viewModel: MineViewModel) {
                             onUpgrade = { viewModel.upgradeMachine(it) },
                             onRepair = { viewModel.repairMachine(it) },
                             onBuySpecialPack = { viewModel.buySpecialPack(it) },
+                            onBuyCoinPackBazaar = { sku -> viewModel.buyCoinPackViaBazaar(activityResultRegistry, sku) },
+                            onReconnectBazaar = { viewModel.reconnectBazaar() },
+                            onExchangeCoins = { exId -> viewModel.exchangeCoinsForMoney(exId) },
                             onBack = { viewModel.navigateBack() },
                         )
                         ScreenRoute.WORKERS -> WorkersScreen(

@@ -208,9 +208,9 @@ fun MineHudStrip(
                     maxLines = 1,
                 )
                 Text(
-                    text = "ذخیره: ${PersianFormat.tons(metrics.totalOreReserveTons)}",
+                    text = "ذخیره: ${PersianFormat.tons(metrics.totalOreReserveTons)} • سکه: ${PersianFormat.integer(profile.coins)}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = WarmSandMuted,
+                    color = OchreGold,
                     maxLines = 1,
                 )
                 Text(

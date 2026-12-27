@@ -16,7 +16,7 @@ import androidx.room.RoomDatabase
         WorkerEntity::class,
         ExplorationSiteEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class SultanMineDatabase : RoomDatabase() {
