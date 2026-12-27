@@ -11,6 +11,7 @@ import com.example.ui.theme.OreLimestoneColor
 enum class ScreenRoute {
     MAIN_MENU,
     MINE,
+    EXPLORATION,
     SHOP,
     WORKERS,
     WAREHOUSE,

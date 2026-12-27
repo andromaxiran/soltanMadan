@@ -108,3 +108,24 @@ data class WorkerEntity(
     val count: Int,
     val trainingLevel: Int = 1,
 )
+
+@Entity(tableName = "exploration_sites")
+data class ExplorationSiteEntity(
+    @PrimaryKey val zoneId: String,
+    val geologyDone: Boolean = false,
+    val roadDone: Boolean = false,
+    val trenchDone: Boolean = false,
+    val drillingDone: Boolean = false,
+    val assayDone: Boolean = false,
+    val discoveredGradePercent: Int = 0,
+    val coreSamplesCollected: Int = 0,
+    val bonusClaimed: Boolean = false,
+) {
+    fun completedStepsCount(): Int = listOf(
+        geologyDone,
+        roadDone,
+        trenchDone,
+        drillingDone,
+        assayDone,
+    ).count { it }
+}

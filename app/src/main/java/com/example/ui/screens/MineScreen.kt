@@ -23,10 +23,12 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -362,6 +364,20 @@ fun MineScreen(
                     tint = WarmIvory,
                     onClick = { onNavigate(ScreenRoute.FINANCE) },
                     tag = "quick_finance_button",
+                )
+                ActionPill(
+                    icon = Icons.Filled.TaskAlt,
+                    label = "مأموریت‌ها",
+                    tint = OchreGold,
+                    onClick = { onNavigate(ScreenRoute.MISSIONS) },
+                    tag = "quick_missions_button",
+                )
+                ActionPill(
+                    icon = Icons.Filled.Explore,
+                    label = "اکتشاف",
+                    tint = TurquoiseCopper,
+                    onClick = { onNavigate(ScreenRoute.EXPLORATION) },
+                    tag = "quick_exploration_button",
                 )
             }
         }

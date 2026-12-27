@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Factory
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Hardware
@@ -268,9 +269,9 @@ data class NavTab(
 
 val PrimaryNavTabs = listOf(
     NavTab(ScreenRoute.MINE, "معدن", Icons.Filled.Landscape, "nav_mine"),
+    NavTab(ScreenRoute.EXPLORATION, "اکتشاف", Icons.Filled.Explore, "nav_exploration"),
     NavTab(ScreenRoute.SHOP, "فروشگاه", Icons.Filled.ShoppingCart, "nav_shop"),
     NavTab(ScreenRoute.WAREHOUSE, "انبار", Icons.Filled.Inventory2, "nav_warehouse"),
-    NavTab(ScreenRoute.MISSIONS, "مأموریت", Icons.Filled.TaskAlt, "nav_missions"),
     NavTab(ScreenRoute.MAP, "نقشه", Icons.Filled.Map, "nav_map"),
 )
 

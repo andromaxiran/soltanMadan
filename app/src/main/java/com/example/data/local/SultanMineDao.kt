@@ -86,6 +86,18 @@ interface SultanMineDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveWorker(worker: WorkerEntity)
 
+    @Query("SELECT * FROM exploration_sites")
+    fun observeExplorationSites(): Flow<List<ExplorationSiteEntity>>
+
+    @Query("SELECT * FROM exploration_sites")
+    suspend fun getExplorationSitesOnce(): List<ExplorationSiteEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveExplorationSites(sites: List<ExplorationSiteEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveExplorationSite(site: ExplorationSiteEntity)
+
     @Query("DELETE FROM game_profile")
     suspend fun clearProfile()
 
@@ -103,4 +115,7 @@ interface SultanMineDao {
 
     @Query("DELETE FROM workers")
     suspend fun clearWorkers()
+
+    @Query("DELETE FROM exploration_sites")
+    suspend fun clearExplorationSites()
 }

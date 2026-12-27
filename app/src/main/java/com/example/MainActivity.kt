@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.ScreenRoute
 import com.example.ui.components.MineBottomBar
 import com.example.ui.components.MineSideRail
+import com.example.ui.screens.ExplorationScreen
 import com.example.ui.screens.FinanceScreen
 import com.example.ui.screens.MainMenuScreen
 import com.example.ui.screens.MineMapScreen
@@ -170,6 +171,11 @@ private fun SultanMineApp(viewModel: MineViewModel) {
                             onToggleDayNight = { viewModel.toggleDayNight() },
                             onNavigate = { viewModel.navigateTo(it) },
                             onDismissOffline = { viewModel.dismissOfflineBanner() },
+                        )
+                        ScreenRoute.EXPLORATION -> ExplorationScreen(
+                            state = state,
+                            onPerformStep = { zoneId, step -> viewModel.performExplorationStep(zoneId, step) },
+                            onBack = { viewModel.navigateBack() },
                         )
                         ScreenRoute.SHOP -> ShopScreen(
                             state = state,

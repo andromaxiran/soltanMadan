@@ -8,6 +8,8 @@ import com.example.data.local.OreStockEntity
 import com.example.data.local.QuarryBlockEntity
 import com.example.data.local.SultanMineDao
 import com.example.data.local.WorkerEntity
+import com.example.data.local.ExplorationSiteEntity
+import com.example.data.model.ExplorationCatalog
 import com.example.data.model.MachineType
 import com.example.data.model.MissionType
 import com.example.data.model.OreType
@@ -23,10 +25,13 @@ class GameRepository(private val dao: SultanMineDao) {
     val ledgerFlow: Flow<List<LedgerEntryEntity>> = dao.observeLedger()
     val blocksFlow: Flow<List<QuarryBlockEntity>> = dao.observeBlocks()
     val workersFlow: Flow<List<WorkerEntity>> = dao.observeWorkers()
+    val explorationSitesFlow: Flow<List<ExplorationSiteEntity>> = dao.observeExplorationSites()
 
     suspend fun ensureInitialized() {
         if (dao.getProfileOnce() == null) {
             seedFreshGame()
+        } else if (dao.getExplorationSitesOnce().isEmpty()) {
+            dao.saveExplorationSites(ExplorationCatalog.zones.map { ExplorationSiteEntity(zoneId = it.id) })
         }
     }
 
@@ -38,6 +43,7 @@ class GameRepository(private val dao: SultanMineDao) {
         dao.clearLedger()
         dao.clearBlocks()
         dao.clearWorkers()
+        dao.clearExplorationSites()
         seedFreshGame()
     }
 
@@ -103,6 +109,7 @@ class GameRepository(private val dao: SultanMineDao) {
 
         dao.saveMissions(defaultMissions())
         dao.saveBlocks(generateQuarryGrid(stageLevel = 1, benchesUnlocked = 1))
+        dao.saveExplorationSites(ExplorationCatalog.zones.map { ExplorationSiteEntity(zoneId = it.id) })
 
         dao.insertLedgerEntry(
             LedgerEntryEntity(
@@ -309,4 +316,6 @@ class GameRepository(private val dao: SultanMineDao) {
     suspend fun getMissionsOnce(): List<MissionEntity> = dao.getMissionsOnce()
     suspend fun getBlocksOnce(): List<QuarryBlockEntity> = dao.getBlocksOnce()
     suspend fun getWorkersOnce(): List<WorkerEntity> = dao.getWorkersOnce()
+    suspend fun getExplorationSitesOnce(): List<ExplorationSiteEntity> = dao.getExplorationSitesOnce()
+    suspend fun saveExplorationSite(site: ExplorationSiteEntity) = dao.saveExplorationSite(site)
 }

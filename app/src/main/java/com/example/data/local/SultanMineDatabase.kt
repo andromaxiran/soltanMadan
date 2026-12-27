@@ -14,8 +14,9 @@ import androidx.room.RoomDatabase
         LedgerEntryEntity::class,
         QuarryBlockEntity::class,
         WorkerEntity::class,
+        ExplorationSiteEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class SultanMineDatabase : RoomDatabase() {

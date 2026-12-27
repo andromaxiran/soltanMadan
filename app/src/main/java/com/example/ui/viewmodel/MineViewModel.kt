@@ -12,7 +12,10 @@ import com.example.data.local.OreStockEntity
 import com.example.data.local.QuarryBlockEntity
 import com.example.data.local.SultanMineDatabase
 import com.example.data.local.WorkerEntity
+import com.example.data.local.ExplorationSiteEntity
 import com.example.data.model.ContractSpec
+import com.example.data.model.ExplorationCatalog
+import com.example.data.model.ExplorationStep
 import com.example.data.model.GameCatalog
 import com.example.data.model.MachineType
 import com.example.data.model.MissionType
@@ -74,6 +77,7 @@ data class MineUiState(
     val ledger: List<LedgerEntryEntity> = emptyList(),
     val blocks: List<QuarryBlockEntity> = emptyList(),
     val workers: List<WorkerEntity> = emptyList(),
+    val explorationSites: List<ExplorationSiteEntity> = emptyList(),
     val metrics: MineMetrics = MineMetrics(),
     val selectedBlockId: Int? = null,
     val statusMessage: String? = null,
@@ -120,8 +124,10 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
             ) { profile, machines, stock, missions, ledger ->
                 Tuple5(profile, machines, stock, missions, ledger)
             }.combine(
-                combine(repo.blocksFlow, repo.workersFlow) { blocks, workers -> blocks to workers }
-            ) { t5, (blocks, workers) ->
+                combine(repo.blocksFlow, repo.workersFlow, repo.explorationSitesFlow) { blocks, workers, expSites ->
+                    Triple(blocks, workers, expSites)
+                }
+            ) { t5, (blocks, workers, expSites) ->
                 val p = t5.a ?: GameProfileEntity()
                 audio.soundEnabled = p.soundEnabled
                 audio.musicEnabled = p.musicEnabled
@@ -129,29 +135,25 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
                 val stage = GameCatalog.stageFor(p.stageLevel)
                 val contract = GameCatalog.contracts.firstOrNull { it.id == p.activeContractId }
                     ?: GameCatalog.contracts.first()
-                Pair(
-                    Triple(p, t5.b, t5.c),
-                    Quad(t5.d, t5.e, blocks, workers),
-                ).let { (first, second) ->
-                    _uiState.update { prev ->
-                        prev.copy(
-                            isReady = true,
-                            profile = first.first,
-                            machines = first.second,
-                            oreStock = first.third,
-                            missions = second.a,
-                            ledger = second.b,
-                            blocks = second.c,
-                            workers = second.d,
-                            metrics = metrics,
-                            activeStage = stage,
-                            activeContract = contract,
-                        )
-                    }
-                    if (!offlineChecked && t5.b.isNotEmpty()) {
-                        offlineChecked = true
-                        applyOfflineEarningsIfNeeded(p, t5.b, second.d)
-                    }
+                _uiState.update { prev ->
+                    prev.copy(
+                        isReady = true,
+                        profile = p,
+                        machines = t5.b,
+                        oreStock = t5.c,
+                        missions = t5.d,
+                        ledger = t5.e,
+                        blocks = blocks,
+                        workers = workers,
+                        explorationSites = expSites,
+                        metrics = metrics,
+                        activeStage = stage,
+                        activeContract = contract,
+                    )
+                }
+                if (!offlineChecked && t5.b.isNotEmpty()) {
+                    offlineChecked = true
+                    applyOfflineEarningsIfNeeded(p, t5.b, workers)
                 }
             }.collect { }
         }
@@ -1208,11 +1210,122 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    fun performExplorationStep(zoneId: String, step: ExplorationStep) {
+        viewModelScope.launch {
+            val profile = repo.getProfileOnce() ?: return@launch
+            val zone = ExplorationCatalog.zoneFor(zoneId)
+            if (profile.stageLevel < zone.minStage) {
+                postMessage("برای اکتشاف «${zone.titleFa}» به مرحله ${PersianFormat.integer(zone.minStage)} نیاز دارید.")
+                return@launch
+            }
+            val sites = repo.getExplorationSitesOnce()
+            val curSite = sites.firstOrNull { it.zoneId == zoneId } ?: ExplorationSiteEntity(zoneId = zoneId)
+
+            val alreadyDone = when (step) {
+                ExplorationStep.GEOLOGY -> curSite.geologyDone
+                ExplorationStep.ROAD_BUILDING -> curSite.roadDone
+                ExplorationStep.TRENCHING -> curSite.trenchDone
+                ExplorationStep.DRILLING -> curSite.drillingDone
+                ExplorationStep.ASSAY_RESERVE -> curSite.assayDone
+            }
+            if (alreadyDone) return@launch
+
+            val prereqMet = when (step) {
+                ExplorationStep.GEOLOGY -> true
+                ExplorationStep.ROAD_BUILDING -> curSite.geologyDone
+                ExplorationStep.TRENCHING -> curSite.roadDone
+                ExplorationStep.DRILLING -> curSite.trenchDone
+                ExplorationStep.ASSAY_RESERVE -> curSite.drillingDone
+            }
+            if (!prereqMet) {
+                postMessage("ابتدا مرحله قبلی اکتشاف را تکمیل کنید.")
+                return@launch
+            }
+
+            val cost = ExplorationCatalog.stepCost(zone, step)
+            if (profile.money < cost) {
+                postMessage("هزینه ${step.shortTitleFa}: ${PersianFormat.compactTomanFull(cost)}")
+                return@launch
+            }
+            if (profile.fuelReserve < step.fuelCost) {
+                postMessage("سوخت کافی برای ${step.shortTitleFa} نیست (${PersianFormat.integer(step.fuelCost.toInt())} لیتر).")
+                return@launch
+            }
+
+            val workers = repo.getWorkersOnce()
+            val geoBonus = workerBonus(workers, WorkerRole.GEOLOGIST, false)
+            val discoveredGrade = if (step == ExplorationStep.GEOLOGY || step == ExplorationStep.ASSAY_RESERVE) {
+                (zone.expectedGradePercent + (geoBonus * 45).toInt() + Random.nextInt(-3, 7)).coerceIn(48, 99)
+            } else {
+                curSite.discoveredGradePercent
+            }
+
+            var updatedSite = when (step) {
+                ExplorationStep.GEOLOGY -> curSite.copy(geologyDone = true, discoveredGradePercent = discoveredGrade)
+                ExplorationStep.ROAD_BUILDING -> curSite.copy(roadDone = true)
+                ExplorationStep.TRENCHING -> curSite.copy(trenchDone = true, coreSamplesCollected = curSite.coreSamplesCollected + 2)
+                ExplorationStep.DRILLING -> curSite.copy(drillingDone = true, coreSamplesCollected = curSite.coreSamplesCollected + 4)
+                ExplorationStep.ASSAY_RESERVE -> curSite.copy(assayDone = true, bonusClaimed = true, discoveredGradePercent = discoveredGrade)
+            }
+            repo.saveExplorationSite(updatedSite)
+
+            var moneyAfter = profile.money - cost
+            var revAdded = 0L
+            var tonsAdded = 0.0
+            val stockList = repo.getOreStockOnce().toMutableList()
+
+            if (step.sampleOreFactor > 0.0) {
+                val sampleTons = (zone.reserveTons * step.sampleOreFactor * 0.45).coerceAtLeast(2.0)
+                val sIdx = stockList.indexOfFirst { it.oreName == zone.oreType.name }
+                if (sIdx >= 0) {
+                    val cur = stockList[sIdx]
+                    stockList[sIdx] = cur.copy(
+                        rawTons = cur.rawTons + sampleTons,
+                        totalExtractedTons = cur.totalExtractedTons + sampleTons,
+                    )
+                    repo.saveOreItem(stockList[sIdx])
+                    tonsAdded = sampleTons
+                }
+            }
+
+            if (step == ExplorationStep.ASSAY_RESERVE) {
+                revAdded = (zone.discoveryBonusMoney * (1.0 + geoBonus)).toLong()
+                moneyAfter += revAdded
+                repo.addLedger(profile.dayNumber, "پاداش کشف ذخیره: ${zone.titleFa}", "اکتشاف", revAdded, true)
+                audio.playLevelUpFanfare()
+            } else {
+                audio.playRockBreak()
+            }
+
+            val updatedProfile = profile.copy(
+                money = moneyAfter,
+                fuelReserve = (profile.fuelReserve - step.fuelCost).coerceAtLeast(0.0),
+                dailyExpense = profile.dailyExpense + cost,
+                dailyRevenue = profile.dailyRevenue + revAdded,
+                lifetimeRevenue = profile.lifetimeRevenue + revAdded,
+                totalExtractedTons = profile.totalExtractedTons + tonsAdded,
+                xp = profile.xp + step.rewardXp,
+                lastSavedAt = System.currentTimeMillis(),
+            )
+            repo.saveProfile(updatedProfile)
+            repo.addLedger(updatedProfile.dayNumber, "${step.shortTitleFa} در ${zone.titleFa}", "اکتشاف", cost, false)
+            updateMissionsProgress(updatedProfile, repo.getMachinesOnce(), stockList)
+
+            val msg = if (step == ExplorationStep.ASSAY_RESERVE) {
+                "ذخیره «${zone.titleFa}» ثبت شد! +${PersianFormat.compactTomanFull(revAdded)} و +${PersianFormat.tons(tonsAdded)} ${zone.oreType.titleFa}"
+            } else if (tonsAdded > 0.0) {
+                "${step.titleFa} تکمیل شد! +${PersianFormat.tons(tonsAdded)} نمونه ${zone.oreType.titleFa}"
+            } else {
+                "${step.titleFa} با موفقیت انجام شد! +${PersianFormat.integer(step.rewardXp)} XP"
+            }
+            postMessage(msg)
+        }
+    }
+
     override fun onCleared() {
         audio.release()
         super.onCleared()
     }
 
     private data class Tuple5<A, B, C, D, E>(val a: A, val b: B, val c: C, val d: D, val e: E)
-    private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 }
