@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
@@ -185,6 +187,38 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = WarmSandMuted,
                         )
+                    }
+                }
+            }
+
+            item {
+                Surface(
+                    color = BasaltSurface,
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, OchreGold.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth().testTag("about_us_card"),
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Info, contentDescription = null, tint = OchreGold)
+                            Spacer(Modifier.width(8.dp))
+                            Text("درباره ما", style = MaterialTheme.typography.titleMedium, color = OchreGold)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "بازی «سلطان معدن» یک شبیه‌ساز مدیریت، استخراج و اکتشاف معادن ایران است.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = WarmSandMuted,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Person, contentDescription = null, tint = TurquoiseCopper)
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text("سازنده", style = MaterialTheme.typography.labelSmall, color = WarmSandMuted)
+                                Text("احمد شمسایی", style = MaterialTheme.typography.titleSmall, color = WarmIvory)
+                            }
+                        }
                     }
                 }
             }
