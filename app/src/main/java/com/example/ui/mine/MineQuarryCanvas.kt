@@ -303,11 +303,17 @@ fun MineQuarryCanvas(
                     sin((now - lastHitTimestamp) * 0.09).toFloat() * 6f
                 } else 0f
 
+                // Camera perspective: distant benches are smaller, foreground benches feel closer.
+                // This adds stronger depth to the isometric quarry without requiring a heavy 3D engine.
+                val perspectiveScale = (0.78f + ((block.row + block.col).toFloat() / 6f) * 0.30f)
+                    .coerceIn(0.78f, 1.08f)
+                val perspectiveY = sy + (perspectiveScale - 1f) * 18f
+
                 drawRichBeveledOreBlock(
-                    center = Offset(sx + shake, sy),
-                    tileW = tileW * 0.54f,
-                    tileH = tileH * 0.56f,
-                    depth = depth,
+                    center = Offset(sx + shake, perspectiveY),
+                    tileW = tileW * 0.54f * perspectiveScale,
+                    tileH = tileH * 0.56f * perspectiveScale,
+                    depth = depth * perspectiveScale,
                     block = block,
                     isSelected = block.id == selectedBlockId,
                     fastPhase = fastPhase,
