@@ -182,7 +182,7 @@ fun MainMenuScreen(
             Spacer(Modifier.height(12.dp))
 
             Text(
-                text = "سلطان معدن",
+                text = "معدنکار",
                 style = MaterialTheme.typography.displayLarge,
                 color = WarmIvory,
                 fontWeight = FontWeight.ExtraBold,
@@ -190,7 +190,7 @@ fun MainMenuScreen(
             )
 
             Text(
-                text = "از یک معدن کوچک سنگ تا بزرگ‌ترین امپراتوری معدنی ایران",
+                text = "از یک معدن کوچک تا بزرگ‌ترین امپراتوری معدنی ایران",
                 style = MaterialTheme.typography.bodyMedium,
                 color = WarmSandMuted,
                 textAlign = TextAlign.Center,
