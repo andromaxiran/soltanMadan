@@ -1,6 +1,8 @@
 {
-  "name": "سلطان معدن",
-  "description": "بازی شبیه‌سازی سه‌بعدی مدیریت معدن، ماشین‌آلات سنگین و توسعه اقتصادی در معادن ایران",
+  "name": "معدنکار",
+  "description": "بازی شبیه‌سازی سه‌بعدی مدیریت و توسعه معدن، استخراج مواد معدنی، ماشین‌آلات سنگین و امپراتوری صنعتی در معادن ایران",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
