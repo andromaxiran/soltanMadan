@@ -181,6 +181,22 @@ fun MainMenuScreen(
 
             Spacer(Modifier.height(12.dp))
 
+            Surface(
+                color = TurquoiseCopper.copy(alpha = 0.18f),
+                shape = RoundedCornerShape(50.dp),
+                border = BorderStroke(1.dp, TurquoiseCopper.copy(alpha = 0.55f)),
+            ) {
+                Text(
+                    text = "شبیه‌ساز استخراج و مدیریت معدن",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TurquoiseCopper,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+
             Text(
                 text = "معدنکار",
                 style = MaterialTheme.typography.displayLarge,
