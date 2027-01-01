@@ -30,8 +30,17 @@ class GameRepository(private val dao: SultanMineDao) {
     suspend fun ensureInitialized() {
         if (dao.getProfileOnce() == null) {
             seedFreshGame()
-        } else if (dao.getExplorationSitesOnce().isEmpty()) {
-            dao.saveExplorationSites(ExplorationCatalog.zones.map { ExplorationSiteEntity(zoneId = it.id) })
+        } else {
+            val existingZones = dao.getExplorationSitesOnce().map { it.zoneId }.toSet()
+            val missingZones = ExplorationCatalog.zones.filter { it.id !in existingZones }
+            if (missingZones.isNotEmpty()) {
+                dao.saveExplorationSites(missingZones.map { ExplorationSiteEntity(zoneId = it.id) })
+            }
+            val existingOres = dao.getOreStockOnce().map { it.oreName }.toSet()
+            val missingOres = OreType.entries.filter { it.name !in existingOres }
+            if (missingOres.isNotEmpty()) {
+                dao.saveOreStock(missingOres.map { OreStockEntity(oreName = it.name) })
+            }
         }
     }
 
@@ -52,7 +61,7 @@ class GameRepository(private val dao: SultanMineDao) {
         dao.saveProfile(
             GameProfileEntity(
                 id = 1,
-                money = 850_000L,
+                money = 8_500_000_000L,
                 lastSavedAt = now,
                 bonusCrateReadyAt = now + 15_000L,
             )
@@ -82,8 +91,8 @@ class GameRepository(private val dao: SultanMineDao) {
             OreStockEntity(
                 oreName = ore.name,
                 rawTons = when (ore) {
-                    OreType.LIMESTONE -> 6.0
-                    OreType.GRANITE -> 2.5
+                    OreType.LIMESTONE -> 25.0
+                    OreType.GRANITE -> 15.0
                     else -> 0.0
                 },
                 processedTons = 0.0,
@@ -116,7 +125,7 @@ class GameRepository(private val dao: SultanMineDao) {
                 dayNumber = 1,
                 titleFa = "سرمایه اولیه معدن کوچک",
                 categoryFa = "سرمایه",
-                amount = 850_000L,
+                amount = 8_500_000_000L,
                 isIncome = true,
             )
         )
@@ -172,19 +181,22 @@ class GameRepository(private val dao: SultanMineDao) {
     private fun pickOreForBench(stageLevel: Int, bench: Int, rng: Random): OreType {
         val roll = rng.nextInt(100)
         return when {
-            stageLevel >= 5 && bench >= 3 && roll < 22 -> OreType.GOLD
-            stageLevel >= 5 && roll < 52 -> OreType.COPPER
-            stageLevel >= 5 && roll < 76 -> OreType.IRON
+            stageLevel >= 5 && bench >= 3 && roll < 20 -> OreType.GOLD
+            stageLevel >= 5 && roll < 44 -> OreType.COPPER
+            stageLevel >= 5 && roll < 64 -> OreType.MANGANESE
+            stageLevel >= 5 && roll < 82 -> OreType.IRON
             stageLevel >= 5 -> OreType.LEAD_ZINC
 
             stageLevel == 4 && bench >= 3 && roll < 10 -> OreType.GOLD
-            stageLevel == 4 && roll < 48 -> OreType.COPPER
-            stageLevel == 4 && roll < 76 -> OreType.LEAD_ZINC
+            stageLevel == 4 && roll < 40 -> OreType.COPPER
+            stageLevel == 4 && roll < 62 -> OreType.MANGANESE
+            stageLevel == 4 && roll < 82 -> OreType.LEAD_ZINC
             stageLevel == 4 -> OreType.IRON
 
-            stageLevel == 3 && roll < 46 -> OreType.IRON
-            stageLevel == 3 && roll < 74 -> OreType.LEAD_ZINC
-            stageLevel == 3 && roll < 88 -> OreType.COPPER
+            stageLevel == 3 && roll < 38 -> OreType.IRON
+            stageLevel == 3 && roll < 60 -> OreType.MANGANESE
+            stageLevel == 3 && roll < 82 -> OreType.LEAD_ZINC
+            stageLevel == 3 && roll < 92 -> OreType.COPPER
             stageLevel == 3 -> OreType.GRANITE
 
             stageLevel == 2 && roll < 40 -> OreType.IRON
@@ -206,7 +218,7 @@ class GameRepository(private val dao: SultanMineDao) {
             descriptionFa = "تعداد بیل‌های مکانیکی ناوگان خود را به ۲ دستگاه برسانید.",
             missionType = MissionType.BUY_EXCAVATOR.name,
             targetValue = 1.0,
-            rewardMoney = 450_000L,
+            rewardMoney = 8_000_000_000L,
             rewardXp = 180,
             orderIndex = 1,
         ),
@@ -216,7 +228,7 @@ class GameRepository(private val dao: SultanMineDao) {
             descriptionFa = "سنگ‌های استخراجی را با ۲۰ سرویس کامیون به سنگ‌شکن برسانید.",
             missionType = MissionType.LOAD_TRUCKS.name,
             targetValue = 20.0,
-            rewardMoney = 520_000L,
+            rewardMoney = 6_500_000_000L,
             rewardXp = 220,
             orderIndex = 2,
         ),
@@ -226,17 +238,17 @@ class GameRepository(private val dao: SultanMineDao) {
             descriptionFa = "عملیات باطله‌برداری را انجام دهید و پله دوم استخراج را باز کنید.",
             missionType = MissionType.UNLOCK_BENCH.name,
             targetValue = 1.0,
-            rewardMoney = 600_000L,
+            rewardMoney = 9_500_000_000L,
             rewardXp = 260,
             orderIndex = 3,
         ),
         MissionEntity(
             id = "m_earn_1m",
-            titleFa = "کسب یک میلیون تومان درآمد بازی",
-            descriptionFa = "مجموع درآمد فروش سنگ و قراردادها را به ۱ میلیون تومان برسانید.",
+            titleFa = "کسب ۱۰۰ میلیارد تومان درآمد بازی",
+            descriptionFa = "مجموع درآمد فروش سنگ و قراردادها را به ۱۰۰ میلیارد تومان برسانید.",
             missionType = MissionType.EARN_MONEY.name,
-            targetValue = 1_000_000.0,
-            rewardMoney = 380_000L,
+            targetValue = 100_000_000_000.0,
+            rewardMoney = 14_000_000_000L,
             rewardXp = 280,
             orderIndex = 4,
         ),
@@ -246,7 +258,7 @@ class GameRepository(private val dao: SultanMineDao) {
             descriptionFa = "سرویس و تعمیر ۳ دستگاه از ماشین‌آلات معدن را در تعمیرگاه انجام دهید.",
             missionType = MissionType.REPAIR_MACHINES.name,
             targetValue = 3.0,
-            rewardMoney = 420_000L,
+            rewardMoney = 6_000_000_000L,
             rewardXp = 200,
             orderIndex = 5,
         ),
@@ -256,7 +268,7 @@ class GameRepository(private val dao: SultanMineDao) {
             descriptionFa = "در مجموع ۱۰۰ تن سنگ آهن باعیار از پله‌های معدنی استخراج کنید.",
             missionType = MissionType.EXTRACT_IRON.name,
             targetValue = 100.0,
-            rewardMoney = 1_400_000L,
+            rewardMoney = 20_000_000_000L,
             rewardXp = 520,
             orderIndex = 6,
         ),
@@ -266,7 +278,7 @@ class GameRepository(private val dao: SultanMineDao) {
             descriptionFa = "با سنگ‌شکن، ۸۰ تن سنگ خام را به محصول فرآوری‌شده تبدیل کنید.",
             missionType = MissionType.PROCESS_ORE.name,
             targetValue = 80.0,
-            rewardMoney = 1_100_000L,
+            rewardMoney = 16_000_000_000L,
             rewardXp = 440,
             orderIndex = 7,
         ),
@@ -276,7 +288,7 @@ class GameRepository(private val dao: SultanMineDao) {
             descriptionFa = "مجموعاً ۵۰ تن مس استخراج و به انبار معدن منتقل کنید.",
             missionType = MissionType.PRODUCE_COPPER.name,
             targetValue = 50.0,
-            rewardMoney = 2_800_000L,
+            rewardMoney = 40_000_000_000L,
             rewardXp = 850,
             orderIndex = 8,
         ),

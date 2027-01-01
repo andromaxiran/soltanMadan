@@ -225,11 +225,11 @@ fun MineMapScreen(
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BuildingUpgradeRow("CRUSHER", "کارخانه سنگ‌شکن", "افزایش سرعت فرآوری سنگ خام", Icons.Filled.Factory, state.profile.crusherLevel, 420_000L, onUpgradeBuilding)
-                    BuildingUpgradeRow("OFFICE", "ساختمان اداری", "+۸٪ بهره‌وری و قراردادهای بزرگ‌تر", Icons.Filled.Place, state.profile.officeLevel, 380_000L, onUpgradeBuilding)
-                    BuildingUpgradeRow("WAREHOUSE", "انبار مواد معدنی", "+۱۲۰ تن ظرفیت ذخیره کانی‌ها", Icons.Filled.Inventory2, state.profile.warehouseLevel, 320_000L, onUpgradeBuilding)
-                    BuildingUpgradeRow("GARAGE", "تعمیرگاه", "−۸٪ هزینه تعمیر و استهلاک ماشین‌ها", Icons.Filled.Build, state.profile.garageLevel, 360_000L, onUpgradeBuilding)
-                    BuildingUpgradeRow("PARKING", "پارکینگ ماشین‌آلات", "+۳۵ لیتر مخزن سوخت ناوگان", Icons.Filled.LocalParking, state.profile.parkingLevel, 300_000L, onUpgradeBuilding)
+                    BuildingUpgradeRow("CRUSHER", "کارخانه سنگ‌شکن", "افزایش سرعت فرآوری سنگ خام", Icons.Filled.Factory, state.profile.crusherLevel, 8_000_000_000L, onUpgradeBuilding)
+                    BuildingUpgradeRow("OFFICE", "ساختمان اداری", "+۸٪ بهره‌وری و قراردادهای بزرگ‌تر", Icons.Filled.Place, state.profile.officeLevel, 6_000_000_000L, onUpgradeBuilding)
+                    BuildingUpgradeRow("WAREHOUSE", "انبار مواد معدنی", "+۲٬۵۰۰ تن ظرفیت ذخیره کانی‌ها", Icons.Filled.Inventory2, state.profile.warehouseLevel, 4_500_000_000L, onUpgradeBuilding)
+                    BuildingUpgradeRow("GARAGE", "تعمیرگاه", "−۸٪ هزینه تعمیر و استهلاک ماشین‌ها", Icons.Filled.Build, state.profile.garageLevel, 5_500_000_000L, onUpgradeBuilding)
+                    BuildingUpgradeRow("PARKING", "پارکینگ ماشین‌آلات", "+۳۵ لیتر مخزن سوخت ناوگان", Icons.Filled.LocalParking, state.profile.parkingLevel, 4_000_000_000L, onUpgradeBuilding)
                 }
             }
         }

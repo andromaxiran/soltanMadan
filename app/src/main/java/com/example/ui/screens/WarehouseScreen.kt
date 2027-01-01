@@ -64,6 +64,7 @@ fun WarehouseScreen(
     onSellOre: (OreType, Boolean) -> Unit,
     onSellAll: () -> Unit,
     onToggleAutoProcess: () -> Unit,
+    onToggleAutoSell: () -> Unit,
     onBack: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -116,15 +117,68 @@ fun WarehouseScreen(
                         Spacer(Modifier.height(10.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text("فرآوری خودکار با سنگ‌شکن", style = MaterialTheme.typography.bodySmall, color = WarmIvory)
-                            Switch(
-                                checked = state.profile.autoProcessEnabled,
-                                onCheckedChange = { onToggleAutoProcess() },
-                                modifier = Modifier.testTag("auto_process_switch"),
-                            )
+                            Surface(
+                                color = BasaltSurfaceElevated,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (state.profile.autoProcessEnabled) TurquoiseCopper.copy(alpha = 0.6f) else BasaltBorder,
+                                ),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "فرآوری خودکار",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (state.profile.autoProcessEnabled) TurquoiseCopper else WarmIvory,
+                                        maxLines = 2,
+                                        modifier = Modifier.weight(1f).padding(end = 4.dp),
+                                    )
+                                    Switch(
+                                        checked = state.profile.autoProcessEnabled,
+                                        onCheckedChange = { onToggleAutoProcess() },
+                                        modifier = Modifier.testTag("auto_process_switch"),
+                                    )
+                                }
+                            }
+                            Surface(
+                                color = BasaltSurfaceElevated,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (state.profile.autoSellEnabled) ProfitGreen.copy(alpha = 0.6f) else BasaltBorder,
+                                ),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "فروش خودکار",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (state.profile.autoSellEnabled) ProfitGreen else WarmIvory,
+                                        maxLines = 2,
+                                        modifier = Modifier.weight(1f).padding(end = 4.dp),
+                                    )
+                                    Switch(
+                                        checked = state.profile.autoSellEnabled,
+                                        onCheckedChange = { onToggleAutoSell() },
+                                        modifier = Modifier.testTag("auto_sell_switch"),
+                                    )
+                                }
+                            }
                         }
                         Spacer(Modifier.height(8.dp))
                         Button(

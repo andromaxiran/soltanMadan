@@ -208,6 +208,7 @@ private fun SultanMineApp(
                             onSellOre = { ore, proc -> viewModel.sellOre(ore, proc) },
                             onSellAll = { viewModel.sellAllOres() },
                             onToggleAutoProcess = { viewModel.toggleAutoProcess() },
+                            onToggleAutoSell = { viewModel.toggleAutoSell() },
                             onBack = { viewModel.navigateBack() },
                         )
                         ScreenRoute.FINANCE -> FinanceScreen(

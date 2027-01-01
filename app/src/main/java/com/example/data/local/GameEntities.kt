@@ -6,7 +6,7 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "game_profile")
 data class GameProfileEntity(
     @PrimaryKey val id: Int = 1,
-    val money: Long = 850_000L,
+    val money: Long = 8_500_000_000L,
     val coins: Int = 50,
     val lifetimeRevenue: Long = 0L,
     val xp: Int = 0,
@@ -44,6 +44,7 @@ data class GameProfileEntity(
     val vipManagementOwned: Boolean = false,
     val premiumFuelTankOwned: Boolean = false,
     val autoProcessEnabled: Boolean = true,
+    val autoSellEnabled: Boolean = false,
 )
 
 @Entity(tableName = "machines")

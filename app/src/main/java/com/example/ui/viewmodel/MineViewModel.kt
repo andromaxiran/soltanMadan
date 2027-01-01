@@ -61,7 +61,7 @@ data class MineMetrics(
     val totalWorkers: Int = 0,
     val dailyWages: Long = 0L,
     val totalOreReserveTons: Double = 0.0,
-    val warehouseCapacityTons: Double = 220.0,
+    val warehouseCapacityTons: Double = 5_000.0,
     val estimatedDailyRevenue: Long = 0L,
     val estimatedDailyExpense: Long = 0L,
     val isBoostActive: Boolean = false,
@@ -108,6 +108,7 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
     private var eventSeq = 1L
     private var tickAccumulator = 0
     private var truckProgressAccum = 0.0
+    private var autoSellLedgerAccum = 0L
     private var isInForeground = true
     private var offlineChecked = false
 
@@ -365,6 +366,41 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
+        // Auto-sell accumulated ore stock when enabled
+        if (profile.autoSellEnabled) {
+            var tickEarned = 0L
+            for (i in stockList.indices) {
+                val item = stockList[i]
+                val ore = OreType.valueOf(item.oreName)
+                var newRaw = item.rawTons
+                var newProc = item.processedTons
+                if (newProc >= 0.5) {
+                    val unitPrice = GameCatalog.oreUnitPrice(ore, profile.stageLevel, item.marketMultiplier, true)
+                    tickEarned += (newProc * unitPrice).toLong()
+                    newProc = 0.0
+                }
+                if (!profile.autoProcessEnabled && newRaw >= 0.5) {
+                    val unitPrice = GameCatalog.oreUnitPrice(ore, profile.stageLevel, item.marketMultiplier, false)
+                    tickEarned += (newRaw * unitPrice).toLong()
+                    newRaw = 0.0
+                }
+                if (newRaw != item.rawTons || newProc != item.processedTons) {
+                    stockList[i] = item.copy(rawTons = newRaw, processedTons = newProc)
+                }
+            }
+            if (tickEarned > 0L) {
+                money += tickEarned
+                lifetimeRev += tickEarned
+                dailyRev += tickEarned
+                xp += 2
+                autoSellLedgerAccum += tickEarned
+            }
+            if (autoSellLedgerAccum > 0L && tickAccumulator % 10 == 0) {
+                repo.addLedger(newDay, "فروش خودکار مواد معدنی انبار", "فروش خودکار", autoSellLedgerAccum, true)
+                autoSellLedgerAccum = 0L
+            }
+        }
+
         // Gentle machine wear
         val engineerSave = workerBonus(workers, WorkerRole.ENGINEER, true) + (profile.garageLevel - 1) * 0.07
         val wearFactor = (1.0 - engineerSave).coerceIn(0.35, 1.0)
@@ -535,9 +571,9 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
             val cost = when (profile.benchesUnlocked) {
-                1 -> 280_000L
-                2 -> 950_000L
-                else -> 2_400_000L
+                1 -> 3_500_000_000L
+                2 -> 12_000_000_000L
+                else -> 32_000_000_000L
             }
             if (profile.money < cost) {
                 postMessage("برای باطله‌برداری به ${PersianFormat.compactTomanFull(cost)} نیاز دارید.")
@@ -636,7 +672,7 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
             }
             val discount = (workerBonus(workers, WorkerRole.ENGINEER, true) + (profile.garageLevel - 1) * 0.08).coerceAtMost(0.45)
             val missing = ((100f - cur.condition) / 100f).coerceAtLeast(0.2f)
-            val cost = (type.repairCost * cur.ownedCount * missing * (1.0 - discount)).toLong().coerceAtLeast(15_000L)
+            val cost = (type.repairCost * cur.ownedCount * missing * (1.0 - discount)).toLong().coerceAtLeast(20_000_000L)
             if (profile.money < cost) {
                 postMessage("برای تعمیر به ${PersianFormat.compactTomanFull(cost)} نیاز دارید.")
                 return@launch
@@ -666,7 +702,7 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
                 postMessage("مخزن سوخت معدن کاملاً پر است.")
                 return@launch
             }
-            val cost = (missing * 1_650L).toLong().coerceAtLeast(10_000L)
+            val cost = (missing * 6_500_000L).toLong().coerceAtLeast(25_000_000L)
             if (profile.money < cost) {
                 postMessage("موجودی کافی برای سوخت‌گیری نیست (${PersianFormat.compactTomanFull(cost)}).")
                 return@launch
@@ -695,7 +731,7 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
                 postMessage("سنگ خام کافی برای فرآوری در انبار نیست.")
                 return@launch
             }
-            val cost = (item.rawTons * oreType.baseRawPrice * 0.14).toLong().coerceAtLeast(5_000L)
+            val cost = (item.rawTons * oreType.baseRawPrice * 0.14).toLong().coerceAtLeast(20_000_000L)
             if (profile.money < cost) {
                 postMessage("هزینه فرآوری: ${PersianFormat.compactTomanFull(cost)}")
                 return@launch
@@ -853,11 +889,11 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val profile = repo.getProfileOnce() ?: return@launch
             val (label, curLvl, baseCost) = when (buildingKey) {
-                "CRUSHER" -> Triple("کارخانه سنگ‌شکن", profile.crusherLevel, 420_000L)
-                "OFFICE" -> Triple("ساختمان اداری", profile.officeLevel, 380_000L)
-                "WAREHOUSE" -> Triple("انبار مواد معدنی", profile.warehouseLevel, 320_000L)
-                "GARAGE" -> Triple("تعمیرگاه", profile.garageLevel, 360_000L)
-                else -> Triple("پارکینگ ماشین‌آلات", profile.parkingLevel, 300_000L)
+                "CRUSHER" -> Triple("کارخانه سنگ‌شکن", profile.crusherLevel, 8_000_000_000L)
+                "OFFICE" -> Triple("ساختمان اداری", profile.officeLevel, 6_000_000_000L)
+                "WAREHOUSE" -> Triple("انبار مواد معدنی", profile.warehouseLevel, 4_500_000_000L)
+                "GARAGE" -> Triple("تعمیرگاه", profile.garageLevel, 5_500_000_000L)
+                else -> Triple("پارکینگ ماشین‌آلات", profile.parkingLevel, 4_000_000_000L)
             }
             val cost = GameCatalog.buildingUpgradeCost(baseCost, curLvl)
             if (profile.money < cost) {
@@ -966,7 +1002,7 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
                 postMessage("صندوق تدارکات تا ${PersianFormat.timer(rem)} دیگر آماده است.")
                 return@launch
             }
-            val reward = 220_000L * profile.stageLevel
+            val reward = 2_500_000_000L * profile.stageLevel
             val updated = profile.copy(
                 money = profile.money + reward,
                 lifetimeRevenue = profile.lifetimeRevenue + reward,
@@ -987,7 +1023,7 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
             val profile = repo.getProfileOnce() ?: return@launch
             when (packKey) {
                 "GOLDEN_RIG" -> {
-                    val cost = 1_600_000L
+                    val cost = 25_000_000_000L
                     if (profile.goldenRigOwned) return@launch
                     if (profile.money < cost) {
                         postMessage("موجودی کافی نیست (${PersianFormat.compactTomanFull(cost)}).")
@@ -999,7 +1035,7 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
                     postMessage("بیل ویژه زرین فعال شد! +۳۵٪ قدرت استخراج دستی")
                 }
                 "FUEL_TANK" -> {
-                    val cost = 750_000L
+                    val cost = 12_000_000_000L
                     if (profile.premiumFuelTankOwned) return@launch
                     if (profile.money < cost) {
                         postMessage("موجودی کافی نیست (${PersianFormat.compactTomanFull(cost)}).")
@@ -1018,7 +1054,7 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
                     postMessage("مخزن سوخت صنعتی (+۱۲۰ لیتر ظرفیت) نصب شد!")
                 }
                 "VIP_MANAGEMENT" -> {
-                    val cost = 2_200_000L
+                    val cost = 40_000_000_000L
                     if (profile.vipManagementOwned) return@launch
                     if (profile.money < cost) {
                         postMessage("موجودی کافی نیست (${PersianFormat.compactTomanFull(cost)}).")
@@ -1088,6 +1124,18 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val p = repo.getProfileOnce() ?: return@launch
             repo.saveProfile(p.copy(autoProcessEnabled = !p.autoProcessEnabled))
+        }
+    }
+
+    fun toggleAutoSell() {
+        viewModelScope.launch {
+            val p = repo.getProfileOnce() ?: return@launch
+            val next = !p.autoSellEnabled
+            repo.saveProfile(p.copy(autoSellEnabled = next))
+            postMessage(
+                if (next) "فروش خودکار انبار فعال شد؛ مواد معدنی به‌صورت اتوماتیک فروخته می‌شوند."
+                else "فروش خودکار غیرفعال شد."
+            )
         }
     }
 
@@ -1197,10 +1245,10 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
             it.count * r.dailyWage
         }
         val totalReserve = stockList.sumOf { it.rawTons + it.processedTons }
-        val warehouseCap = 180.0 + profile.warehouseLevel * 120.0 + (profile.stageLevel - 1) * 140.0
+        val warehouseCap = 5_000.0 + (profile.warehouseLevel - 1) * 2_500.0 + (profile.stageLevel - 1) * 2_000.0
         val avgOrePrice = GameCatalog.stageFor(profile.stageLevel).ores.map { it.baseRawPrice }.average()
         val estDailyRev = (effectiveProd * 160.0 * avgOrePrice * 0.55).toLong()
-        val estDailyExp = dailyWages + (fuel * 2.5 * 1_650.0).toLong()
+        val estDailyExp = dailyWages + (fuel * 2.5 * 6_500_000.0).toLong()
 
         return MineMetrics(
             extractionPerSec = effectiveExt,

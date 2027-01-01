@@ -37,9 +37,9 @@ object BazaarStoreCatalog {
     )
 
     val exchanges = listOf(
-        CoinExchangeSpec("ex_500k", 100, 500_000L, "۱۰۰ سکه ← ۵۰۰ هزار تومان پول معدن"),
-        CoinExchangeSpec("ex_1_8m", 300, 1_800_000L, "۳۰۰ سکه ← ۱٫۸ میلیون تومان پول معدن"),
-        CoinExchangeSpec("ex_5_2m", 750, 5_200_000L, "۷۵۰ سکه ← ۵٫۲ میلیون تومان پول معدن"),
+        CoinExchangeSpec("ex_6b", 100, 6_000_000_000L, "۱۰۰ سکه ← ۶ میلیارد تومان پول معدن"),
+        CoinExchangeSpec("ex_22b", 300, 22_000_000_000L, "۳۰۰ سکه ← ۲۲ میلیارد تومان پول معدن"),
+        CoinExchangeSpec("ex_65b", 750, 65_000_000_000L, "۷۵۰ سکه ← ۶۵ میلیارد تومان پول معدن"),
     )
 
     fun packBySku(sku: String): CoinPackSpec? = coinPacks.firstOrNull { it.sku == sku }

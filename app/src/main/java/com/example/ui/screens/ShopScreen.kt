@@ -205,7 +205,7 @@ fun ShopScreen(
                     SpecialPackCard(
                         title = "بیل ویژه زرین «کاوه»",
                         description = "افزایش ۳۵ درصدی قدرت استخراج دستی و تناژ کشف‌شده از هر بلوک سنگی.",
-                        price = 1_600_000L,
+                        price = 25_000_000_000L,
                         owned = state.profile.goldenRigOwned,
                         accent = OchreGold,
                         onBuy = { onBuySpecialPack("GOLDEN_RIG") },
@@ -216,7 +216,7 @@ fun ShopScreen(
                     SpecialPackCard(
                         title = "مخزن سوخت صنعتی اضافه",
                         description = "افزایش ۱۲۰ لیتری ظرفیت مخزن سوخت و پر کردن فوری کل ذخیره سوخت.",
-                        price = 750_000L,
+                        price = 12_000_000_000L,
                         owned = state.profile.premiumFuelTankOwned,
                         accent = FuelAmber,
                         onBuy = { onBuySpecialPack("FUEL_TANK") },
@@ -227,7 +227,7 @@ fun ShopScreen(
                     SpecialPackCard(
                         title = "بسته مدیریت پیشرفته معدن",
                         description = "افزایش ۲۵ درصدی بهره‌وری کل ماشین‌آلات و تجربه مدیریتی بدون وقفه.",
-                        price = 2_200_000L,
+                        price = 40_000_000_000L,
                         owned = state.profile.vipManagementOwned,
                         accent = TurquoiseCopper,
                         onBuy = { onBuySpecialPack("VIP_MANAGEMENT") },

@@ -42,6 +42,10 @@ object PersianFormat {
         val neg = if (value < 0) "−" else ""
         val absVal = abs(value)
         return when {
+            absVal >= 1_000_000_000_000L -> {
+                val t = absVal / 1_000_000_000_000.0
+                "$neg${toPersianDigits(String.format(java.util.Locale.US, "%.1f", t))} همت"
+            }
             absVal >= 1_000_000_000L -> {
                 val b = absVal / 1_000_000_000.0
                 "$neg${toPersianDigits(String.format(java.util.Locale.US, "%.1f", b))} میلیارد"
